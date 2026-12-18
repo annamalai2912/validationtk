@@ -26,6 +26,10 @@ CREATE INDEX IF NOT EXISTS idx_certificates_type ON public.certificates (type);
 CREATE INDEX IF NOT EXISTS idx_certificates_status ON public.certificates (status);
 CREATE INDEX IF NOT EXISTS idx_certificates_recipient ON public.certificates (recipient_name);
 
+-- Grant table privileges to Supabase API roles
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.certificates TO anon, authenticated;
+
 -- Enable Row Level Security
 ALTER TABLE public.certificates ENABLE ROW LEVEL SECURITY;
 
