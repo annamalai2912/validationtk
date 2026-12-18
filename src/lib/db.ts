@@ -76,6 +76,20 @@ function getSqlite(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_certificates_recipient ON certificates(recipient_name);
   `);
 
+  // Safe migration for existing SQLite databases
+  const cols = db
+    .prepare(`PRAGMA table_info(certificates)`)
+    .all() as Array<{ name: string }>;
+  const colNames = new Set(cols.map((c) => c.name));
+  if (!colNames.has("verification_count")) {
+    db.exec(
+      `ALTER TABLE certificates ADD COLUMN verification_count INTEGER NOT NULL DEFAULT 0;`
+    );
+  }
+  if (!colNames.has("last_verified_at")) {
+    db.exec(`ALTER TABLE certificates ADD COLUMN last_verified_at TEXT;`);
+  }
+
   sqliteInstance = db;
   seedInitialSqliteData(db);
   return db;
@@ -101,6 +115,11 @@ function rowToRecord(row: Record<string, unknown>): CertificateRecord {
     revokedReason: row.revoked_reason ? String(row.revoked_reason) : null,
     revokedAt: row.revoked_at ? String(row.revoked_at) : null,
     credentialHash: String(row.credential_hash),
+    verificationCount:
+      typeof row.verification_count === "number"
+        ? row.verification_count
+        : Number(row.verification_count || 0),
+    lastVerifiedAt: row.last_verified_at ? String(row.last_verified_at) : null,
     createdAt: String(row.created_at),
   };
 }
@@ -565,4 +584,35 @@ export async function getRegistryStats() {
     revoked: totals.revoked ?? 0,
     storage: "sqlite" as const,
   };
+}
+
+export async function recordVerificationHit(
+  id: string,
+  currentCount: number
+): Promise<{ verificationCount: number; lastVerifiedAt: string } | null> {
+  const now = new Date().toISOString();
+  const nextCount = (currentCount || 0) + 1;
+
+  try {
+    if (getStorageBackend() === "supabase") {
+      const supabase = getSupabase();
+      const { error } = await supabase
+        .from("certificates")
+        .update({
+          verification_count: nextCount,
+          last_verified_at: now,
+        })
+        .eq("id", id);
+      if (error) return null;
+      return { verificationCount: nextCount, lastVerifiedAt: now };
+    }
+
+    const db = getSqlite();
+    db.prepare(
+      `UPDATE certificates SET verification_count = ?, last_verified_at = ? WHERE id = ?`
+    ).run(nextCount, now, id);
+    return { verificationCount: nextCount, lastVerifiedAt: now };
+  } catch {
+    return null;
+  }
 }

@@ -133,6 +133,8 @@ export interface CertificateRecord {
   revokedReason: string | null;
   revokedAt: string | null;
   credentialHash: string;
+  verificationCount: number;
+  lastVerifiedAt: string | null;
   createdAt: string;
 }
 

@@ -14,6 +14,7 @@ import {
 import { CERTIFICATE_TEMPLATES, type CertificateRecord } from "@/lib/types";
 import { formatDisplayDate } from "@/lib/validation";
 import { formatFingerprint } from "@/lib/crypto";
+import { buildLinkedInAddUrl } from "@/lib/share";
 import { BrandedQrCode } from "@/components/BrandedQrCode";
 
 interface VerifyResponse {
@@ -70,21 +71,7 @@ function VerifyCertificateContent() {
   const cert = result?.certificate;
   const verifyUrl = `${origin}/verify/${encodeURIComponent(certId)}`;
 
-  const linkedInUrl = cert
-    ? (() => {
-        const [year, month] = cert.issueDate.split("-");
-        const qs = new URLSearchParams({
-          startTask: "CERTIFICATION_NAME",
-          name: cert.programTitle,
-          organizationName: "TechKnots Academy LLP",
-          issueYear: year || "2026",
-          issueMonth: String(Number(month || "1")),
-          certId: cert.id,
-          certUrl: verifyUrl,
-        });
-        return `https://www.linkedin.com/profile/add?${qs.toString()}`;
-      })()
-    : "#";
+  const linkedInUrl = cert ? buildLinkedInAddUrl(cert, origin) : "#";
 
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(verifyUrl);
@@ -234,6 +221,13 @@ function VerifyCertificateContent() {
                   <span>Signature Digest</span>
                   <span className="font-mono text-neutral-800">
                     {formatFingerprint(cert.credentialHash)}
+                  </span>
+                </div>
+                <div className="text-xs text-neutral-500 flex items-center justify-between">
+                  <span>Verification Checks</span>
+                  <span className="font-medium text-neutral-700">
+                    {cert.verificationCount}{" "}
+                    {cert.verificationCount === 1 ? "time" : "times"}
                   </span>
                 </div>
               </div>

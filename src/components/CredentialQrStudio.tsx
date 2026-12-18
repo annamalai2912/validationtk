@@ -23,6 +23,7 @@ import {
 } from "@/lib/types";
 import { certificateInputSchema, formatDisplayDate } from "@/lib/validation";
 import { formatFingerprint } from "@/lib/crypto";
+import { buildRecipientShareMessage } from "@/lib/share";
 import {
   copyBrandedQrToClipboard,
   DEFAULT_QR_LOGO,
@@ -237,6 +238,15 @@ export function CredentialQrStudio() {
   const handleCopyUrl = async (url: string) => {
     await navigator.clipboard.writeText(url);
     flashCopied("url");
+  };
+
+  const handleCopyShareMessage = async (
+    cert: CertificateRecord,
+    key = "share"
+  ) => {
+    const msg = buildRecipientShareMessage(cert, origin);
+    await navigator.clipboard.writeText(msg);
+    flashCopied(key);
   };
 
   const handleCopyQr = async (id: string) => {
@@ -867,11 +877,22 @@ export function CredentialQrStudio() {
                   {verifyUrl}
                 </div>
                 {issued && (
-                  <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-1">
-                    <span>Signature Digest</span>
-                    <span className="font-mono text-neutral-800">
-                      {formatFingerprint(issued.credentialHash)}
-                    </span>
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-neutral-500">
+                      <span>Signature Digest</span>
+                      <span className="font-mono text-neutral-800">
+                        {formatFingerprint(issued.credentialHash)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShareMessage(issued)}
+                      className="w-full py-2 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-800 text-xs font-medium cursor-pointer"
+                    >
+                      {copiedState === "share"
+                        ? "Recipient Message Copied!"
+                        : "Copy Recipient Share Message (Email / WhatsApp)"}
+                    </button>
                   </div>
                 )}
               </div>
@@ -1097,6 +1118,7 @@ export function CredentialQrStudio() {
                     <th className="px-3 py-2.5">Recipient</th>
                     <th className="px-3 py-2.5">Program</th>
                     <th className="px-3 py-2.5">Issue Date</th>
+                    <th className="px-3 py-2.5">Scans</th>
                     <th className="px-3 py-2.5">Status</th>
                     <th className="px-3 py-2.5 text-right">Actions</th>
                   </tr>
@@ -1105,7 +1127,7 @@ export function CredentialQrStudio() {
                   {loadingRegistry ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="px-3 py-6 text-center text-neutral-500"
                       >
                         Loading...
@@ -1114,7 +1136,7 @@ export function CredentialQrStudio() {
                   ) : records.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="px-3 py-6 text-center text-neutral-500"
                       >
                         No matching certificates.
@@ -1135,6 +1157,16 @@ export function CredentialQrStudio() {
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           {formatDisplayDate(rec.issueDate)}
                         </td>
+                        <td
+                          className="px-3 py-2.5 font-mono text-neutral-700"
+                          title={
+                            rec.lastVerifiedAt
+                              ? `Last verified: ${rec.lastVerifiedAt}`
+                              : "Not verified yet"
+                          }
+                        >
+                          {rec.verificationCount ?? 0}
+                        </td>
                         <td className="px-3 py-2.5">
                           <span
                             className={`px-2 py-0.5 rounded font-medium ${
@@ -1153,6 +1185,17 @@ export function CredentialQrStudio() {
                             className="px-2 py-1 rounded border border-neutral-300 hover:bg-neutral-100 cursor-pointer"
                           >
                             {copiedState === rec.id ? "Copied" : "Copy ID"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyShareMessage(rec, `msg-${rec.id}`)
+                            }
+                            className="px-2 py-1 rounded border border-neutral-300 hover:bg-neutral-100 cursor-pointer"
+                          >
+                            {copiedState === `msg-${rec.id}`
+                              ? "Copied"
+                              : "Copy Msg"}
                           </button>
                           <button
                             type="button"

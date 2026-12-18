@@ -53,3 +53,10 @@ CREATE POLICY "Allow app update certificates"
   FOR UPDATE
   USING (true)
   WITH CHECK (true);
+
+-- Non-destructive migration for Verification Scan Analytics (Feature 6)
+ALTER TABLE public.certificates
+  ADD COLUMN IF NOT EXISTS verification_count INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE public.certificates
+  ADD COLUMN IF NOT EXISTS last_verified_at TIMESTAMPTZ;

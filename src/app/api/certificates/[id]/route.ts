@@ -3,6 +3,7 @@ import { isAdminAuthenticated } from "@/lib/auth";
 import { verifyCertificateHash } from "@/lib/crypto";
 import {
   getCertificateById,
+  recordVerificationHit,
   restoreCertificate,
   revokeCertificate,
 } from "@/lib/db";
@@ -58,6 +59,19 @@ export async function GET(
     );
 
     const valid = certificate.status === "ISSUED" && hashValid;
+    let verificationCount = certificate.verificationCount;
+    let lastVerifiedAt = certificate.lastVerifiedAt;
+
+    if (valid) {
+      const hit = await recordVerificationHit(
+        certificate.id,
+        certificate.verificationCount
+      );
+      if (hit) {
+        verificationCount = hit.verificationCount;
+        lastVerifiedAt = hit.lastVerifiedAt;
+      }
+    }
 
     return NextResponse.json({
       valid,
@@ -65,6 +79,8 @@ export async function GET(
       hashValid,
       certificate: {
         ...certificate,
+        verificationCount,
+        lastVerifiedAt,
         recipientEmail: null,
       },
     });
