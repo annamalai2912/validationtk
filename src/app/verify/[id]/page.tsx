@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   XCircle,
@@ -14,7 +15,11 @@ import {
 import { CERTIFICATE_TEMPLATES, type CertificateRecord } from "@/lib/types";
 import { formatDisplayDate } from "@/lib/validation";
 import { formatFingerprint } from "@/lib/crypto";
-import { buildLinkedInAddUrl } from "@/lib/share";
+import {
+  buildLinkedInManualDetails,
+  buildLinkedInSharePostUrl,
+  openLinkedInAddToProfile,
+} from "@/lib/share";
 import { BrandedQrCode } from "@/components/BrandedQrCode";
 
 interface VerifyResponse {
@@ -30,7 +35,7 @@ function VerifyCertificateContent() {
   const certId = decodeURIComponent(params.id || "");
   const [result, setResult] = useState<VerifyResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"url" | "details" | null>(null);
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>("/techknots-logo.png");
   const [origin, setOrigin] = useState("https://verify.techknots.in");
 
@@ -71,12 +76,43 @@ function VerifyCertificateContent() {
   const cert = result?.certificate;
   const verifyUrl = `${origin}/verify/${encodeURIComponent(certId)}`;
 
-  const linkedInUrl = cert ? buildLinkedInAddUrl(cert, origin) : "#";
-
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(verifyUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCopied("url");
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  const handleCopyCredentialDetails = async () => {
+    if (!cert) return;
+    await navigator.clipboard.writeText(
+      buildLinkedInManualDetails(cert, origin)
+    );
+    setCopied("details");
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  const handleNativeShare = async () => {
+    if (!cert) return;
+    const shareTitle = `${cert.programTitle} — TechKnots Academy LLP`;
+    const shareText = `Verified Credential (${cert.id}) for ${cert.recipientName} from TechKnots Academy LLP`;
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: verifyUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or share unsupported; fall back to LinkedIn share URL
+      }
+    }
+    window.open(
+      buildLinkedInSharePostUrl(cert, origin),
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
@@ -241,15 +277,43 @@ function VerifyCertificateContent() {
                 />
 
                 {result?.valid && (
-                  <a
-                    href={linkedInUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-[#0A66C2] hover:bg-[#004182] text-white font-medium text-xs transition"
-                  >
-                    Add to LinkedIn
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openLinkedInAddToProfile(cert, origin)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded bg-[#0A66C2] hover:bg-[#004182] text-white font-medium text-xs transition cursor-pointer"
+                    >
+                      Add to LinkedIn
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleNativeShare}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-800 font-medium text-xs cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      Share via App
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyCredentialDetails}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-800 font-medium text-xs cursor-pointer"
+                    >
+                      {copied === "details" ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                          Details Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy Credential Info
+                        </>
+                      )}
+                    </button>
+                  </>
                 )}
 
                 <button
@@ -257,7 +321,7 @@ function VerifyCertificateContent() {
                   onClick={handleCopyLink}
                   className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-800 font-medium text-xs cursor-pointer"
                 >
-                  {copied ? (
+                  {copied === "url" ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
                       Copied
