@@ -4,7 +4,6 @@ import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  ArrowLeft,
   Check,
   Copy,
   ExternalLink,
@@ -106,13 +105,6 @@ function VerifyCertificateContent() {
               className="text-xs font-medium text-neutral-600 hover:text-neutral-950"
             >
               Verify Another
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 hover:text-neutral-950"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Generator
             </Link>
           </div>
         </div>

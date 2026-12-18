@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
 export default function VerifyLookupPage() {
   const [certId, setCertId] = useState("");
@@ -23,13 +23,6 @@ export default function VerifyLookupPage() {
           <div className="font-semibold text-sm">
             TechKnots Academy LLP — Credential Verification
           </div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 hover:text-neutral-950"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Generator
-          </Link>
         </div>
       </header>
 
