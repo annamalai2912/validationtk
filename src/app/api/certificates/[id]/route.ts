@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/auth";
 import { verifyCertificateHash } from "@/lib/crypto";
 import {
   getCertificateById,
@@ -62,7 +63,10 @@ export async function GET(
       valid,
       formatValid: true,
       hashValid,
-      certificate,
+      certificate: {
+        ...certificate,
+        recipientEmail: null,
+      },
     });
   } catch (error) {
     console.error("GET /api/certificates/[id] failed:", error);
@@ -77,6 +81,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const { id } = await context.params;
     const trimmed = decodeURIComponent(id).trim().toUpperCase();

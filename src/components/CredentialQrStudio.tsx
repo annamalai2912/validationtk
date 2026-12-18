@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Papa from "papaparse";
 import {
   Check,
@@ -9,6 +10,7 @@ import {
   Download,
   ExternalLink,
   Image as ImageIcon,
+  LogOut,
   RotateCcw,
   Search,
   Trash2,
@@ -69,6 +71,7 @@ WORKSHOP,Ananya Krishnan,ananya.k@example.com,Hands-On Agentic AI & Modern Web W
 VAC,Rohan Deshmukh,rohan.d@example.com,Cloud-Native Engineering & Automation (30 Hours),CLOUD & DEVOPS,"2 Academic Credits, 30 Contact Hours, Grade A+",2026-10-01,2026-10-30,2026-11-02,2 Credits | Grade A+`;
 
 export function CredentialQrStudio() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("generator");
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
   const [issued, setIssued] = useState<CertificateRecord | null>(null);
@@ -437,12 +440,26 @@ export function CredentialQrStudio() {
             ))}
           </nav>
 
-          <Link
-            href="/verify"
-            className="text-xs font-medium text-neutral-700 hover:text-neutral-950 border border-neutral-300 px-3 py-1.5 rounded-md bg-white"
-          >
-            Verify Portal
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/verify"
+              className="text-xs font-medium text-neutral-700 hover:text-neutral-950 border border-neutral-300 px-3 py-1.5 rounded-md bg-white"
+            >
+              Verify Portal
+            </Link>
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" });
+                router.refresh();
+              }}
+              title="Lock generator"
+              className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 hover:text-neutral-950 border border-neutral-300 px-2.5 py-1.5 rounded-md bg-white cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Lock
+            </button>
+          </div>
         </div>
       </header>
 

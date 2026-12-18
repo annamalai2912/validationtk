@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/auth";
 import { bulkIssueCertificates } from "@/lib/db";
 import {
   certificateInputSchema,
@@ -6,6 +7,9 @@ import {
 } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   try {
     const body = await request.json();
     const rows = Array.isArray(body?.rows) ? body.rows : null;
